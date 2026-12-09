@@ -1,0 +1,51 @@
+name: Publish Zxuan AI update
+on:
+  push:
+    branches: [main]
+    paths: [update.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: zxuan-update-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate update metadata and APK
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re
+          j=json.loads(pathlib.Path('update.json').read_text())
+          version=j['versionName']
+          assert re.fullmatch(r'[0-9]+(?:\.[0-9]+){0,3}', version)
+          assert j['packageName']=='com.sena1'
+          assert isinstance(j['versionCode'], int) and j['versionCode']>0
+          filename=f'Zxuan_ai_{version}.apk'
+          assert j['apkUrl']==f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/v{version}/{filename}'
+          assert hashlib.sha256(pathlib.Path(filename).read_bytes()).hexdigest()==j['sha256'].lower(), 'APK checksum mismatch'
+          pathlib.Path(os.environ['RUNNER_TEMP'],'zxuan-release-notes.txt').write_text(j['changelog'])
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write(f'tag=v{version}\nfilename={filename}\n')
+          PY
+      - name: Publish verified APK and update metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.verify.outputs.tag }}
+          APK: ${{ steps.verify.outputs.filename }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite published assets."
+            exit 1
+          fi
+          gh release create "$TAG" "$APK" update.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Zxuan ai $TAG" --notes-file "$RUNNER_TEMP/zxuan-release-notes.txt" --latest
