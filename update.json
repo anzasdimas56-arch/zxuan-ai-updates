@@ -1,0 +1,8 @@
+{
+  "packageName": "com.sena1",
+  "versionCode": 2,
+  "versionName": "1.1",
+  "apkUrl": "https://github.com/anzasdimas56-arch/zxuan-ai-updates/releases/download/v1.1/Zxuan_ai_1.1.apk",
+  "sha256": "0cf4d6a6e91960431e2b74a6331d83b88785537d4c0e29d473b2c14c7c349be3",
+  "changelog": "Perbaikan navbar dan modul updater"
+}
