@@ -2,7 +2,8 @@ name: Publish Zxuan AI update
 on:
   push:
     branches: [main]
-    paths: [update.json]
+    paths:
+      - 'Zxuan_ai_*.apk'
   workflow_dispatch:
 permissions:
   contents: write
