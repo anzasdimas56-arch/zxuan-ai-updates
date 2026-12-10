@@ -1,8 +1,8 @@
 {
   "packageName": "com.zxuanaplication",
-  "versionCode": 9,
-  "versionName": "1.8",
-  "apkUrl": "https://github.com/anzasdimas56-arch/zxuan-ai-updates/releases/download/zxuan-v1.8/Zxuan_ai_1.8.apk",
-  "sha256": "ab83e02a876b3fc39f935d21e66d761b5a7943c2f61944decb1b9fafbd0613df",
-  "changelog": "Perbaikan teks floating assistant menjadi Zxuan ai jawab…; tanpa login key."
+  "versionCode": 11,
+  "versionName": "2.0",
+  "apkUrl": "https://github.com/anzasdimas56-arch/zxuan-ai-updates/releases/download/zxuan-v2.0/Zxuan_ai_2.0.apk",
+  "sha256": "2e6ef29b0af8ceb205aff8eccc3a925db77096fa30b3b736af97e8f044ad91a3",
+  "changelog": "Pembaruan Zxuan ai 2.0."
 }
