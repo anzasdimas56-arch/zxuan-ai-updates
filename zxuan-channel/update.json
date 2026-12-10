@@ -1,8 +1,8 @@
 {
   "packageName": "com.zxuanaplication",
-  "versionCode": 11,
-  "versionName": "2.0",
-  "apkUrl": "https://github.com/anzasdimas56-arch/zxuan-ai-updates/releases/download/zxuan-v2.0/Zxuan_ai_2.0.apk",
-  "sha256": "2e6ef29b0af8ceb205aff8eccc3a925db77096fa30b3b736af97e8f044ad91a3",
-  "changelog": "Pembaruan Zxuan ai 2.0."
+  "versionCode": 13,
+  "versionName": "2.2",
+  "apkUrl": "https://github.com/anzasdimas56-arch/zxuan-ai-updates/releases/download/zxuan-v2.2/Zxuan_ai_2.2.apk",
+  "sha256": "8f12a37653d1f25ae3c78c0f4927a812de4b8d7d63121d09e0991e302f3493ff",
+  "changelog": "Pembaruan Zxuan ai 2.2."
 }
