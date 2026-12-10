@@ -1,8 +1,8 @@
 {
   "packageName": "com.zxuanaplication",
-  "versionCode": 8,
-  "versionName": "1.7",
-  "apkUrl": "https://github.com/anzasdimas56-arch/zxuan-ai-updates/releases/download/zxuan-v1.7/Zxuan_ai_1.7.apk",
-  "sha256": "5924c36fd299b7335de8e97e2f62718b785780345c1602bf0f74600e79bf1225",
-  "changelog": "Ganti persentase loading AI dengan status tahapan asli tanpa mengubah pemanggilan AI."
+  "versionCode": 9,
+  "versionName": "1.8",
+  "apkUrl": "https://github.com/anzasdimas56-arch/zxuan-ai-updates/releases/download/zxuan-v1.8/Zxuan_ai_1.8.apk",
+  "sha256": "4678f05aa7da2c65a2c99e43f09b0c6c17305225458431cf3de0e719dc6b0fc3",
+  "changelog": "Perbaikan teks floating assistant menjadi Zxuan ai menjawab. Tanpa login key."
 }
