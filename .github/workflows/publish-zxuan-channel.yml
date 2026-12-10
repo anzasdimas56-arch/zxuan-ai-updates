@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'zxuan-channel/Zxuan_ai_*.apk'
+      - '.github/workflows/publish-zxuan-channel.yml'
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,47 +14,98 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_CERT: 98f735931c509ebb05adb5b09584fa6a9d0de55ea6c33bd632e6848578dee871
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           persist-credentials: false
-      - name: Validate APK and staged metadata
+      - name: Locate Android verification tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:?Android SDK missing}"
+          if [[ ! -x "$sdk/build-tools/35.0.0/apksigner" ]]; then
+            sdkmanager "build-tools;35.0.0"
+          fi
+          echo "$sdk/build-tools/35.0.0" >> "$GITHUB_PATH"
+      - name: Verify signed APK and generate update metadata
         id: verify
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/zxuan-current"
+          gh release download zxuan-channel --pattern update.json --dir "$RUNNER_TEMP/zxuan-current" --clobber --repo "$GITHUB_REPOSITORY"
           python3 - <<'PY'
-          import hashlib,json,os,pathlib,re
+          import hashlib,json,os,pathlib,re,subprocess
           folder=pathlib.Path('zxuan-channel')
-          j=json.loads((folder/'update.json').read_text())
-          version=j['versionName']
-          assert re.fullmatch(r'[0-9]+(?:\.[0-9]+){0,3}',version)
-          assert j['packageName']=='com.zxuanaplication'
-          assert isinstance(j['versionCode'],int) and j['versionCode']>=7
-          filename=f'Zxuan_ai_{version}.apk'
-          tag=f'zxuan-v{version}'
-          expected=f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/{tag}/{filename}'
-          assert j['apkUrl']==expected
-          assert hashlib.sha256((folder/filename).read_bytes()).hexdigest()==j['sha256']
+          current=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'zxuan-current/update.json').read_text())
+          assert current['packageName']=='com.zxuanaplication'
+          candidates=[]
+          for apk in folder.glob('Zxuan_ai_*.apk'):
+              match=re.fullmatch(r'Zxuan_ai_([0-9]+(?:\.[0-9]+){0,3})\.apk',apk.name)
+              if not match: raise SystemExit(f'Invalid filename: {apk.name}')
+              badging=subprocess.check_output(['aapt','dump','badging',str(apk)],text=True)
+              info=re.search(r"^package: name='([^']+)' versionCode='([0-9]+)' versionName='([^']+)'",badging,re.M)
+              if not info: raise SystemExit(f'Missing package metadata: {apk.name}')
+              package,code,version=info.groups()
+              if package!='com.zxuanaplication' or version!=match.group(1):
+                  raise SystemExit(f'Package or version mismatch: {apk.name}')
+              candidates.append((int(code),version,apk))
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
-              f.write(f'tag={tag}\nfilename={filename}\n')
+              if not candidates:
+                  f.write('publish=false\n')
+                  raise SystemExit(0)
+              code,version,apk=max(candidates,key=lambda item:item[0])
+              if code<=int(current['versionCode']):
+                  print('No new version to publish.')
+                  f.write('publish=false\n')
+                  raise SystemExit(0)
+              if sum(x[0]==code for x in candidates)!=1:
+                  raise SystemExit('Duplicate versionCode')
+              if tuple(map(int,version.split('.')))<=tuple(map(int,current['versionName'].split('.'))):
+                  raise SystemExit('Version name must also increase')
+              signed=subprocess.check_output(['apksigner','verify','--print-certs',str(apk)],text=True)
+              certs=re.findall(r'Signer #\d+ certificate SHA-256 digest: ([a-fA-F0-9]+)',signed)
+              if len(certs)!=1 or certs[0].lower()!=os.environ['EXPECTED_CERT']:
+                  raise SystemExit('APK signing certificate mismatch')
+              sha=hashlib.sha256(apk.read_bytes()).hexdigest()
+              tag=f'zxuan-v{version}'
+              metadata={'packageName':'com.zxuanaplication','versionCode':code,'versionName':version,'apkUrl':f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/{tag}/{apk.name}','sha256':sha,'changelog':f'Pembaruan Zxuan ai {version}.'}
+              try:
+                  staged=json.loads((folder/'update.json').read_text())
+                  if all(staged.get(k)==metadata[k] for k in ('packageName','versionCode','versionName','sha256')):
+                      metadata['changelog']=str(staged.get('changelog',metadata['changelog']))[:2000]
+              except (OSError,ValueError): pass
+              (pathlib.Path(os.environ['RUNNER_TEMP'])/'update.json').write_text(json.dumps(metadata,indent=2,ensure_ascii=False)+'\n')
+              f.write(f'publish=true\ntag={tag}\nfilename={apk.name}\nsha={sha}\n')
+              print(f'Validated {apk.name}: code {code}, expected signer, SHA-256 {sha}')
           PY
-      - name: Publish separate package channel
+      - name: Publish APK and refresh metadata
+        if: steps.verify.outputs.publish == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.verify.outputs.tag }}
           APK: ${{ steps.verify.outputs.filename }}
+          SHA: ${{ steps.verify.outputs.sha }}
         shell: bash
         run: |
           set -euo pipefail
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Version tag already exists; refusing to overwrite an immutable APK."
-            exit 1
-          fi
-          gh release create "$TAG" "zxuan-channel/$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Zxuan ai $TAG" --notes "New application package com.zxuanaplication" --latest=false
-          if gh release view zxuan-channel --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload zxuan-channel zxuan-channel/update.json --clobber --repo "$GITHUB_REPOSITORY"
+            mkdir -p "$RUNNER_TEMP/existing"
+            gh release download "$TAG" --pattern "$APK" --dir "$RUNNER_TEMP/existing" --clobber --repo "$GITHUB_REPOSITORY"
+            echo "$SHA  $RUNNER_TEMP/existing/$APK" | sha256sum -c -
           else
-            gh release create zxuan-channel zxuan-channel/update.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Zxuan ai update channel" --notes "Metadata for com.zxuanaplication only." --latest=false
+            gh release create "$TAG" "zxuan-channel/$APK" --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" --title "Zxuan ai $TAG" --notes "Official application update" --latest=false
           fi
+          gh release upload zxuan-channel "$RUNNER_TEMP/update.json" --clobber --repo "$GITHUB_REPOSITORY"
+          # Keep the repository JSON synchronized with the published channel.
+          export JSON_SHA="$(gh api "repos/$GITHUB_REPOSITORY/contents/zxuan-channel/update.json?ref=main" --jq '.sha')"
+          python3 - <<'PY' | gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/zxuan-channel/update.json" --input - >/dev/null
+          import base64,json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'update.json'
+          print(json.dumps({'message':'Sync published Zxuan update metadata','branch':'main','sha':os.environ['JSON_SHA'],'content':base64.b64encode(p.read_bytes()).decode()}))
+          PY
+          echo "Published $TAG and generated update.json automatically."
