@@ -68,7 +68,9 @@ jobs:
                   raise SystemExit('Duplicate versionCode')
               if tuple(map(int,version.split('.')))<=tuple(map(int,current['versionName'].split('.'))):
                   raise SystemExit('Version name must also increase')
-              signed=subprocess.check_output(['apksigner','verify','--print-certs',str(apk)],text=True)
+              # Existing official releases use APK Signature Scheme v2 (Android 7+).
+              # Verify that signature cryptographically; legacy Android 6 is not supported.
+              signed=subprocess.check_output(['apksigner','verify','--min-sdk-version','24','--print-certs',str(apk)],text=True)
               certs=re.findall(r'Signer #\d+ certificate SHA-256 digest: ([a-fA-F0-9]+)',signed)
               if len(certs)!=1 or certs[0].lower()!=os.environ['EXPECTED_CERT']:
                   raise SystemExit('APK signing certificate mismatch')
