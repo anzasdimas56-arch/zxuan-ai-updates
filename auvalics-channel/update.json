@@ -1,9 +1,9 @@
 {
   "packageName": "app.auvalics",
-  "versionCode": 17,
-  "versionName": "2.3.2",
-  "apkUrl": "https://github.com/anzasdimas56-arch/zxuan-ai-updates/releases/download/auvalics-v2.3.2/Auvalics-v2.3.2.apk",
-  "size": 76202437,
-  "sha256": "a4b2821a3fda4c302bf331ed5be3083451a3a80aac396e454ca1d936997d9327",
-  "changelog": "## Fixes\n- Public update channel: no GitHub login or token required.\n- Auvalics-branded update notices."
+  "versionCode": 18,
+  "versionName": "2.3.3",
+  "apkUrl": "https://github.com/anzasdimas56-arch/zxuan-ai-updates/releases/download/auvalics-v2.3.3/Auvalics-v2.3.3.apk",
+  "size": 76218821,
+  "sha256": "299d55cbf3d04b2507cf26f17f7266490a6203be24e0090e20e33bdf3568c685",
+  "changelog": "## Fixes\n- Buffer more audio ahead and retry interrupted streams.\n- Tap the cover in Now Playing for lyrics, including music videos.\n- Allow lyrics, choose libraries and retry from the lyrics screen."
 }
