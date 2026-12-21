@@ -1,9 +1,9 @@
 {
   "packageName": "app.auvalics",
-  "versionCode": 19,
-  "versionName": "2.3.4",
-  "apkUrl": "https://github.com/anzasdimas56-arch/zxuan-ai-updates/releases/download/auvalics-v2.3.4/Auvalics-v2.3.4.apk",
-  "size": 63313200,
-  "sha256": "a03e21973e4468ed7e7b44d7e75df9626d9764045bd61ad4c901ee02506f1539",
-  "changelog": "## Installer compatibility\n- Original Auvalics certificate with v1, v2 and v3 signing.\n- Compressed native libraries for installation.\n## Playback and lyrics\n- Buffer more audio ahead and retry interrupted streams.\n- Tap the cover in Now Playing for lyrics, including music videos.\n- Allow lyrics, choose libraries and retry from the lyrics screen."
+  "versionCode": 20,
+  "versionName": "2.3.5",
+  "apkUrl": "https://github.com/anzasdimas56-arch/zxuan-ai-updates/releases/download/auvalics-v2.3.5/Auvalics-v2.3.5.apk",
+  "size": 63360050,
+  "sha256": "5b48f8b9274f63c5618384f884ba265b6039efeed19338de2aae22413dbdda5d",
+  "changelog": "## Startup\n- The silver Auvalics animation plays on launch. Tap to skip.\n## Lock screen lyrics\n- Enable Lyrics notification in Settings \u2192 Auvalics Studio \u2192 Lock screen and allow notifications.\n- Tap the notification for full-screen AMOLED lyrics or use Now Playing \u2192 More \u2192 AMOLED lyrics.\n- Notifications stop when paused or in a private session."
 }
